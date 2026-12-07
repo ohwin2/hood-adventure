@@ -308,7 +308,7 @@ function setWeapon(w,lv=1){P.weapon=w;P.lv=w?lv:0;if(P===me)updAtkBtn();}
 // ---------- world ----------
 let players=[],me=null,roster=[],spawnPt=[3,31],fxq=[];
 let gmode='coop',winner=null,survT=0,lastHit=null;const SURV_STEP=45;
-let botLv=1,botUp=false;const COOP_BOT_LV=4,BOT_MAX=10;
+let botLv=1,botUp=false,survN=0;const COOP_BOT_LV=4,BOT_MAX=10;
 const PCOLS=['#7aa8ff','#ff7a7a','#7ae08a','#ffd060'];
 let grid,ents,P,camX,camY,state,coins,totalCoins,hasKey,timer,parts,shake,playTime,arrows,fireballs,popups,waves,seeds,booms,bombs,bones,rings,
   door,blocks,blockCands,blockTimer,reachList,doorMsgT,stage=1,banner=0;
@@ -488,6 +488,7 @@ function reset(full=true){
   players=roster.map((r,i)=>{const o=prev[r.id],keep=!full&&o;
     const pl=newPlayer(r,i);if(keep){pl.weapon=o.weapon;pl.lv=o.lv;pl.hp=o.dead?2:Math.min(3,o.hp+1);pl.inv=1.5;}return pl;});
   for(const pl of players){const r=roster.find(x=>x.id===pl.id);if(r&&r.bot){pl.bot=true;pl.blv=gmode==='surv'?botLv:COOP_BOT_LV;pl.ai={};}}
+  survN=players.length;
   me=players.find(p=>p.id===NET.myId)||players[0];P=me;updAtkBtn();
   const used=new Set(),mark=(x,y)=>{for(let a=-1;a<=1;a++)used.add((x+a)+','+y);};
   const far=([x,y])=>Math.abs(x-sx)+Math.abs(y-sy)>14;
@@ -515,7 +516,7 @@ function reset(full=true){
     let bx,by;
     if(fly){const p=take(air)||spots[0];bx=p[0];by=p[1]-3;}
     else{bx=rnd(18,LW-8);by=LH-3;
-      for(let xx=bx-5;xx<=bx+5;xx++)if(xx>0&&xx<LW-1)for(const yy of [LH-3,LH-4,LH-5])g[yy][xx]='.';}
+      for(let xx=bx-5;xx<=bx+5;xx++)if(xx>0&&xx<LW-1)for(const yy of [LH-3,LH-4,LH-5])if(g[yy][xx]!=='-')g[yy][xx]='.';}
     boss=makeEnemy(c,bx,by);boss.boss=true;boss.w*=2;boss.h*=2;
     boss.x=bx*T+(T-boss.w)/2;boss.y=fly?by*T:(by+1)*T-boss.h;boss.hx=boss.x;boss.hy=boss.y;
     boss.hp=boss.maxhp=Math.round(EDEF[c].hp*10*stageHp(stage)*10)/10;boss.kb*=.3;boss.bt=2;
@@ -594,7 +595,7 @@ function hurt(from){
   if(P.hp<=0){P.dead=true;burst(P.x+6,P.y+8,'#ffffff',16,90);
     const kl=lastHit&&players.find(p=>p.id===lastHit);
     if(kl){kl.kills=(kl.kills||0)+1;popup(kl.name+' ▶ '+P.name+' 처치!',P.x+6,P.y-6,PCOLS[kl.col]);}else if(NET.mode!=='solo')popup(P.name+' 쓰러짐!',P.x+6,P.y-6,'#ff8090');
-    if(gmode==='surv'?!alive().length:!alive().some(p=>!p.bot)){state='over';if(gmode==='surv')winner=null;}}}
+    if(gmode!=='surv'&&!alive().some(p=>!p.bot))state='over';}}
 function pvpHit(oid,hb,fx){if(gmode!=='surv'||state!=='play')return false;let h=false;const sv=P;
   for(const pl of players){if(pl.id===oid||pl.dead||pl.inv>0||!overlap(pl,hb))continue;P=pl;lastHit=oid;hurt(fx);lastHit=null;h=true;}
   P=sv;return h;}
@@ -856,7 +857,7 @@ function nearestIt(pl,pred,maxd){let b=null,bd=maxd*maxd;const c=ctr(pl);for(con
 function nearestQ(pl,maxd){let b=null,bd=maxd*maxd;const c=ctr(pl);for(const q of blocks){if(grid[q.ty][q.tx]!=='Q'||q.life<2)continue;const d=(q.tx*T+8-c.x)**2+(q.ty*T+8-c.y)**2;if(d<bd){bd=d;b=q;}}return b;}
 function botDecide(pl,A,lv){
   const surv=gmode==='surv',c=ctr(pl);
-  A.idle=Math.random()<Math.max(0,.16-.018*lv)?.25+Math.random()*.3:0;      // weak bots hesitate
+  if(!(A.idle>0))A.idle=Math.random()<Math.max(0,.16-.018*lv)?.25+Math.random()*.3:0;      // weak bots hesitate
   // target to fight
   let foe=null,fd=(surv?140+lv*16:150)**2;
   for(const e of ents){if(!e.enemy||e.dead||e.gone||e.faded)continue;const o=ctr(e),d=(o.x-c.x)**2+(o.y-c.y)**2;if(d<fd){fd=d;foe=e;}}
@@ -933,7 +934,7 @@ function addBots(){
   for(let i=0;i<n;i++){const c=COLS_FREE()[0];roster.push({id:'bot'+i,name:'P'+(c+1),col:c,bot:true});}}
 function survEnd(w){
   winner=w?w.name:null;state='over';SFX.win();if(w)burst(w.x+6,w.y+8,'#fac83c',30,140);
-  if(players.some(p=>p.bot)){if(w&&!w.bot){botLv=Math.min(BOT_MAX,botLv+1);botUp=true;}else botUp=false;}}
+  if(players.some(p=>p.bot)){const pv=botLv;if(w&&!w.bot)botLv=Math.min(BOT_MAX,botLv+1);botUp=botLv>pv;}}
 function update(dt){
   timer+=dt;
   if(state==='lobby')return;
@@ -947,7 +948,7 @@ function update(dt){
   if(gmode==='surv'){
     for(const pl of players){if(pl.dead||pl.atk<=0)continue;P=pl;pvpHit(pl.id,swordBox(),pl.x+6);}
     survT+=dt;if(survT>=SURV_STEP){survT-=SURV_STEP;stage++;if(RSP)RSP.cap=enemyCount(stage);popup('몬스터 강화! 위협 Lv'+stage,(alive()[0]||players[0]).x+6,(alive()[0]||players[0]).y-20,'#ff8090');SFX.door();}
-    if(players.length>1&&state==='play'){const al=alive();if(al.length<=1){survEnd(al[0]);return;}}}
+    if(survN>1&&state==='play'){const al=alive();if(al.length<=1){survEnd(al[0]);return;}}}
   // ? blocks: spawn at random, expire after a while
   blockTimer-=dt;
   if(blockTimer<=0){blockTimer=rnd(5,8);if(blocks.length<MAX_BLOCKS)spawnBlock(Math.random()<.75);}
@@ -1539,7 +1540,7 @@ function hostBroadcast(){
 function hostOnData(conn,raw){
   let m;try{m=typeof raw==='string'?JSON.parse(raw):raw;}catch(e){return;}
   const pl=players.find(p=>p.id===conn.peer);
-  if(m.t==='in'&&pl){pl.inp=m.k;if(m.jp)pl.jp=true;if(m.ap)pl.ap=true;}
+  if(m&&m.t==='in'&&pl){const k=m.k&&typeof m.k==='object'?m.k:{};pl.inp={l:k.l?1:0,r:k.r?1:0,j:k.j?1:0,a:k.a?1:0,d:k.d?1:0};if(m.jp)pl.jp=true;if(m.ap)pl.ap=true;}
 }
 function hostAddGuest(conn){
   if(!COLS_FREE().length){const b=roster.find(r=>r.bot);if(b){roster=roster.filter(r=>r!==b);const bp=players.find(p=>p.id===b.id);if(bp){players=players.filter(p=>p!==bp);popup(bp.name+' 나감',bp.x+6,bp.y-10,'#9aa0b4');}}}
@@ -1547,7 +1548,7 @@ function hostAddGuest(conn){
   if(!free.length){conn.send(JSON.stringify({t:'full'}));setTimeout(()=>conn.close(),300);return;}
   const r={id:conn.peer,name:'P'+(free[0]+1),col:free[0]};roster.push(r);
   NET.conns[conn.peer]=conn;conn.ready=true;conn.needGrid=true;
-  if(state!=='lobby'){const pl=newPlayer(r,players.length);pl.inv=2;players.push(pl);popup(r.name+' 참가!',pl.x+6,pl.y-10,PCOLS[r.col]);}
+  if(state!=='lobby'){const pl=newPlayer(r,players.length);pl.inv=2;if(gmode==='surv'&&state==='play'){pl.dead=true;pl.hp=0;}players.push(pl);popup(r.name+(pl.dead?' 관전 참가 (다음 판부터)':' 참가!'),(me||pl).x+6,(me||pl).y-10,PCOLS[r.col]);}
   conn.send(JSON.stringify({t:'welcome',id:conn.peer,col:r.col,name:r.name}));
   renderLobby();
 }
