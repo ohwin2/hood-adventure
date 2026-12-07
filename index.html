@@ -398,11 +398,15 @@ const SKINS=[{id:'none',name:'기본',r:-1},
   {id:'wings',name:'천사 날개',r:3},{id:'batwing',name:'악마 날개',r:3},{id:'orbit',name:'별무리',r:3},{id:'rainbow',name:'무지개',r:3}];
 const HEADY=[[11,12,11,12],[11,10,11,10]];   // top row of the hood in each hero frame
 let bankMsg={t:0,s:''};
-function bankShow(n){bankMsg={t:2.4,s:'코인 +'+n+' 획득! (보유 '+wallet+')'};}
+function bankShow(n){bankMsg={t:performance.now()+2400,s:'코인 +'+n+' 획득! (보유 '+wallet+')'};}
+function drawBankMsg(){const left=(bankMsg.t-performance.now())/1000;if(left<=0)return;ctx.globalAlpha=Math.min(1,left*2);R(VW-132,30,130,13,'rgba(28,24,38,.7)');txt(bankMsg.s,VW-67,37,'#fac83c',8);ctx.globalAlpha=1;}
 let wallet=0,owned=['none'],mySkin='none',bankSeq=0,lastBankSeq=-1,pity=0,gachaBusy=false;
-try{wallet=Math.max(0,parseInt(localStorage.getItem('hoodWallet')||'0',10)||0);owned=JSON.parse(localStorage.getItem('hoodOwned')||'["none"]');if(!Array.isArray(owned))owned=['none'];
-  mySkin=localStorage.getItem('hoodSkin')||'none';pity=Math.max(0,parseInt(localStorage.getItem('hoodPity')||'0',10)||0);}catch(e){}
-owned=owned.filter(id=>SKINS.some(s=>s.id===id));if(!owned.includes('none'))owned.unshift('none');
+// each key is read on its own so one corrupted value does not wipe the others
+const lsInt=(k,max)=>{try{const v=localStorage.getItem(k);return v&&/^\d+$/.test(v)?Math.min(max,parseInt(v,10)):0;}catch(e){return 0;}};
+wallet=lsInt('hoodWallet',999999999);pity=lsInt('hoodPity',PITY-1);
+try{const o=JSON.parse(localStorage.getItem('hoodOwned')||'[]');if(Array.isArray(o))owned=o;}catch(e){}
+try{mySkin=localStorage.getItem('hoodSkin')||'none';}catch(e){}
+owned=[...new Set(['none',...owned.filter(id=>typeof id==='string'&&SKINS.some(s=>s.id===id))])];
 if(!owned.includes(mySkin))mySkin='none';
 function saveShop(){try{localStorage.setItem('hoodWallet',String(wallet));localStorage.setItem('hoodOwned',JSON.stringify(owned));localStorage.setItem('hoodSkin',mySkin);localStorage.setItem('hoodPity',String(pity));}catch(e){}}
 function walletAdd(n){if(n>0){wallet+=n;saveShop();}}
@@ -463,7 +467,7 @@ function skinOf(id){return SKINS.find(s=>s.id===id);}
 function rollSkin(){const leg=pity+1>=PITY;let x=Math.random()*100,ri=0;
   if(leg)ri=3;else{for(ri=0;ri<3;ri++){if(x<RAR[ri].p)break;x-=RAR[ri].p;}}
   const pool=SKINS.filter(s=>s.r===ri);return pool[Math.floor(Math.random()*pool.length)];}
-function gachaDraw(){if(gachaBusy||wallet<GACHA_COST)return;wallet-=GACHA_COST;const s=rollSkin();const dup=owned.includes(s.id);
+function gachaDraw(){if(gachaBusy||wallet<GACHA_COST||!shopAllowed())return;wallet-=GACHA_COST;const s=rollSkin();const dup=owned.includes(s.id);
   pity=s.r===3?0:pity+1;let ref=0;if(dup){ref=RAR[s.r].ref;wallet+=ref;}else owned.push(s.id);saveShop();   // result is saved before the animation
   gachaBusy=true;const cvs=document.getElementById('gachaCv'),res=document.getElementById('gachaRes'),btn=document.getElementById('gachaBtn');btn.disabled=true;
   const show=(id,col)=>{const c=cvs.getContext('2d');c.clearRect(0,0,96,96);c.drawImage(shopPreview(id,96),0,0);cvs.style.borderColor=col;};
@@ -495,14 +499,17 @@ function shopAllowed(){return state==='title'||state==='over'||state==='clear'||
 function shopToast(){let t=document.getElementById('shopToast');if(!t){t=document.createElement('div');t.id='shopToast';document.body.appendChild(t);}
   t.textContent='뽑기는 판이 끝난 뒤에 할 수 있어요';t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1400);}
 function setShop(on){if(on&&!shopAllowed()){shopToast();return;}const solo=typeof NET==='undefined'||NET.mode==='solo';if(solo&&!document.getElementById('info').classList.contains('show'))paused=on;jumpPressed=atkPressed=false;for(const k in key)key[k]=false;
-  if(on)renderShop();document.getElementById('shop').classList.toggle('show',on);}
+  if(on)renderShop();document.getElementById('shop').classList.toggle('show',on);
+  if(!on){const lb=document.getElementById('lobby');if(lb&&!lb.classList.contains('hide')&&typeof renderLobby==='function')renderLobby();}}
 document.getElementById('shopBtn').addEventListener('click',e=>{e.stopPropagation();setShop(true);});
 document.getElementById('gachaBtn').addEventListener('click',e=>{e.stopPropagation();gachaDraw();});
-document.getElementById('closeShop').addEventListener('click',e=>{e.stopPropagation();setShop(false);if(!document.getElementById('lobby').classList.contains('hide'))renderLobby();});
+document.getElementById('closeShop').addEventListener('click',e=>{e.stopPropagation();setShop(false);});
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const open=document.getElementById('shop').classList.contains('show');
-  if(e.code==='KeyB'||(e.code==='Escape'&&open)){setShop(!open);e.preventDefault();}});
+  if(e.repeat&&e.code==='KeyB')return;if(e.code==='KeyB'&&document.getElementById('info').classList.contains('show'))return;
+  if(e.code==='KeyB'||(e.code==='Escape'&&open)){setShop(!open);e.preventDefault();e.stopImmediatePropagation();return;}
+  if(open){e.preventDefault();e.stopImmediatePropagation();}},true);   // capture phase: runs before the game's key handlers
 
-addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(e.code==='KeyI'||(e.code==='Escape'&&paused)){setInfo(!paused);e.preventDefault();}});
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const io=document.getElementById('info').classList.contains('show');if(e.code==='KeyI'||(e.code==='Escape'&&io)){setInfo(!io);e.preventDefault();}});
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const gSolid=(g,x,y)=>{const c=g[y]&&g[y][x];return c==='X'||c==='S'||c==='B'||c==='I'||c==='R'||c==='L'||c==='M'||c==='P'||c==='V';};
@@ -1540,7 +1547,6 @@ function drawHUD(){
   if(gmode==='surv'){txt('⚔ 처치 '+(me.kills||0),VW-6,8,'#ffb0b8',9,'right');txt('강화까지 '+Math.ceil(SURV_STEP-survT)+'초',VW-6,20,'#9aa0b4',8,'right');}
   else{
   item(0,VW-58,2);txt('x '+(me?me.coinRun||0:0),VW-41,7,'#fff',8,'left');
-  if(bankMsg.t>0){bankMsg.t-=1/60;ctx.globalAlpha=Math.min(1,bankMsg.t*2);R(VW-132,30,130,13,'rgba(28,24,38,.7)');txt(bankMsg.s,VW-67,37,'#fac83c',8);ctx.globalAlpha=1;}
 
   ctx.globalAlpha=hasKey?1:.3;item(7,VW-78,2);ctx.globalAlpha=1;
   if(door.active){txt('문 '+Math.ceil(door.t)+'초',VW-74,20,door.t<5?'#ff8090':'#fac83c',8,'right');doorArrow();}
@@ -1548,6 +1554,7 @@ function drawHUD(){
   if(state==='play'&&banner>0){ctx.globalAlpha=Math.min(1,banner*1.5);const by=VH/2-30;
     R(0,by-16,VW,40,'rgba(28,24,38,.6)');if(gmode==='surv'){txt('⚔ 서바이벌 · '+TH().name,VW/2,by-2,'#ff8090',16);if(TH().tip)txt(TH().tip,VW/2,by-24,'#ffe0a0',9);txt('다른 플레이어를 공격할 수 있어요 · 최후의 1인이 승리!',VW/2,by+16,'#ffffff',9);ctx.globalAlpha=1;}else{txt('STAGE '+stage+' · '+TH().name,VW/2,by-2,'#fac83c',16);if(TH().tip&&!(stage%3===0&&ents.some(e=>e.boss)))txt(TH().tip,VW/2,by-24,'#ffe0a0',9);if(stage%3===0){const bs=ents.find(e=>e.boss);if(bs)txt('⚠ 중간 보스 '+BOSSNAME[effKey(bs)]+' 출현! (열쇠 보유)',VW/2,by-24,'#ff8090',9);}
     txt(stage>1?'몬스터 최대 '+enemyCount(stage)+'마리 · 체력 ×'+stageHp(stage).toFixed(1)+' · 속도 ×'+stageSpd(stage).toFixed(2):'몬스터 최대 '+enemyCount(stage)+'마리 · 열쇠 몬스터를 찾아 문으로 탈출!',VW/2,by+16,'#ffffff',9);ctx.globalAlpha=1;}}
+  drawBankMsg();
   if(state==='title'&&NET.mode==='solo')overlay('후드 모험가','열쇠를 숨긴 몬스터를 찾아 쓰러뜨리고, 나타났다 사라지는 문으로 탈출하세요',isTouch?'JUMP 버튼을 눌러 시작':'Space를 눌러 시작');
   if(state==='over'&&gmode==='surv'){const rk=players.slice().sort((a,b)=>(b.kills||0)-(a.kills||0)).map(p=>p.name+' '+(p.kills||0)+'킬').join(' · ');
     overlay(winner?'🏆 '+winner+' 승리!':'무승부!',rk,isTouch?'JUMP로 새 맵에서 다시 대결'+shopHint():'Space로 새 맵에서 다시 대결'+shopHint());}
@@ -1659,6 +1666,7 @@ const popup0=popup;popup=function(t,x,y,col='#fff'){popup0(t,x,y,col);if(NET.mod
 let gridFull=true,lastGrid=null;
 const R1=v=>Math.round(v*10)/10;
 const EK=['boss','skin','kind','k','x','y','w','h','vx','vy','hp','maxhp','dead','flash','faded','ph','charge','wind','stun','cdir','aim','pose','face','open','ground','hasKey'];
+const PK_DEF={vx:0,vy:0,face:1,ground:false,hp:0,inv:0,anim:0,atk:0,swing:0,bowT:0,castT:0,weapon:null,lv:0,dead:false,spdT:0,atkT:0,kills:0,spec:false,skin:'none',coinRun:0,bank:0,col:0};
 const PK=['id','name','col','x','y','vx','vy','face','ground','hp','inv','anim','atk','swing','bowT','castT','weapon','lv','dead','spdT','atkT','kills','spec','skin','coinRun','bank'];
 const pick=(o,ks)=>{const r={};for(const k of ks){const v=o[k];if(v!==undefined&&v!==0&&v!==false&&v!==null)r[k]=typeof v==='number'?R1(v):v;}return r;};
 function snapshot(){
@@ -1726,7 +1734,7 @@ function guestTick(dt){
 }
 function guestOnData(raw){
   let m;try{m=typeof raw==='string'?JSON.parse(raw):raw;}catch(e){return;}
-  if(m.t==='welcome'){clearTimeout(netTimer);lobbyErr='';setTimeout(micRelease,3000);NET.myId=m.id;try{NET.host.send(JSON.stringify({t:'skin',id:mySkin}));}catch(e){}lobbyMsg='연결됐어요! 방장이 시작하길 기다리는 중… ('+m.name+')';renderLobby();return;}
+  if(m.t==='welcome'){clearTimeout(netTimer);lobbyErr='';setTimeout(micRelease,3000);NET.myId=m.id;lastBankSeq=-1;try{NET.host.send(JSON.stringify({t:'skin',id:mySkin}));}catch(e){}lobbyMsg='연결됐어요! 방장이 시작하길 기다리는 중… ('+m.name+')';renderLobby();return;}
   if(m.t==='full'){lobbyErr='방이 가득 찼어요 (최대 4명)';renderLobby();return;}
   if(m.t!=='s')return;
   if(m.grid){grid=m.grid.map(r=>r.split(''));}
@@ -1737,8 +1745,9 @@ function guestOnData(raw){
   door=Object.assign({x:0,y:0,w:16,h:24,active:false,t:0,appear:0},m.door);
   blocks=m.bl.map(([tx,ty,life])=>({tx,ty,life}));
   const old={};for(const p of players)old[p.id]=p;
-  players=m.pl.map(p=>Object.assign(old[p.id]||{w:12,h:19},{vx:0,vy:0,ground:false,inv:0,anim:0,atk:0,swing:0,bowT:0,castT:0,weapon:null,lv:0,dead:false,hp:0},p));
+  players=m.pl.map(p=>Object.assign(old[p.id]||{w:12,h:19},PK_DEF,p));   // snapshots drop 0/false fields, so every synced field gets a default
   me=players.find(p=>p.id===NET.myId)||null;P=me;updAtkBtn();
+  walletSync();   // credit on arrival; rAF (draw) stops in background tabs
   ents=m.en.map(e=>e.e?Object.assign({enemy:true,t:'enemy',vx:0,vy:0,hp:0,maxhp:1,dead:0,flash:0,ph:0,charge:0,wind:0,stun:0,aim:0,pose:0,open:0,face:1,cdir:1,k:0},e)
     :Object.assign({w:12,h:12,life:15},e));
   arrows=m.ar.map(([x,y,ang,stuck,life])=>({x,y,ang,stuck,life}));
