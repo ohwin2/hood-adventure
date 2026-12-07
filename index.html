@@ -593,7 +593,7 @@ function hurt(from){
   burst(P.x+6,P.y+8,'#de4040',10);
   if(P.hp<=0){P.dead=true;burst(P.x+6,P.y+8,'#ffffff',16,90);
     const kl=lastHit&&players.find(p=>p.id===lastHit);
-    if(kl){kl.kills=(kl.kills||0)+1;popup(kl.name+' ▶ '+P.name+' 처치!',P.x+6,P.y-6,PCOLS[kl.col]);}else popup(P.name+' 쓰러짐!',P.x+6,P.y-6,'#ff8090');
+    if(kl){kl.kills=(kl.kills||0)+1;popup(kl.name+' ▶ '+P.name+' 처치!',P.x+6,P.y-6,PCOLS[kl.col]);}else if(NET.mode!=='solo')popup(P.name+' 쓰러짐!',P.x+6,P.y-6,'#ff8090');
     if(gmode==='surv'?!alive().length:!alive().some(p=>!p.bot)){state='over';if(gmode==='surv')winner=null;}}}
 function pvpHit(oid,hb,fx){if(gmode!=='surv'||state!=='play')return false;let h=false;const sv=P;
   for(const pl of players){if(pl.id===oid||pl.dead||pl.inv>0||!overlap(pl,hb))continue;P=pl;lastHit=oid;hurt(fx);lastHit=null;h=true;}
@@ -1447,7 +1447,7 @@ function doorArrow(){
 }
 function overlay(a,b,c){ctx.fillStyle='rgba(28,24,38,.55)';ctx.fillRect(0,0,VW,VH);
   const oy=VH/2-26;txt(a,VW/2,oy,'#fac83c',20);
-  if(ctx.measureText&&b.length>26&&b.indexOf(',')>=0){const i=b.indexOf(',');txt(b.slice(0,i+1),VW/2,oy+24,'#fff',10);txt(b.slice(i+2),VW/2,oy+38,'#fff',10);}else txt(b,VW/2,oy+28,'#fff',10);if(Math.floor(timer*2)%2===0)txt(c,VW/2,oy+58,'#cfe8ff',9);}
+  if(ctx.measureText&&b.length>26&&b.indexOf(',')>=0){const i=b.indexOf(',');txt(b.slice(0,i+1),VW/2,oy+24,'#fff',10);txt(b.slice(i+2),VW/2,oy+38,'#fff',10);}else txt(b,VW/2,oy+28,'#fff',10);R(0,VH-24,VW,20,'rgba(28,24,38,.55)');txt(c,VW/2,VH-14,'#cfe8ff',9);}
 
 let last=0,netAcc=0;
 function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;MUS.set(musWant());
