@@ -482,7 +482,8 @@ function renderShop(keep){const L=document.getElementById('shopList');document.g
   if(!keep&&!gachaBusy){const c=document.getElementById('gachaCv').getContext('2d');c.clearRect(0,0,96,96);c.drawImage(shopPreview(mySkin,96),0,0);document.getElementById('gachaCv').style.borderColor='#4a4060';
     document.getElementById('gachaRes').textContent='코인 '+GACHA_COST+'개로 무작위 외모 1개';document.getElementById('gachaRes').style.color='#b8b0cc';}
   document.getElementById('shopCount').textContent=(owned.length-1)+' / '+(SKINS.length-1);
-  for(const s of SKINS){const has=owned.includes(s.id),on=mySkin===s.id;const it=document.createElement('div');it.className='shopItem'+(on?' on':'')+(has?'':' lock');
+  const byRar=SKINS.map((s,i)=>[s,i]).sort((x,y)=>x[0].r-y[0].r||x[1]-y[1]).map(x=>x[0]);   // group the collection by rarity
+  for(const s of byRar){const has=owned.includes(s.id),on=mySkin===s.id;const it=document.createElement('div');it.className='shopItem'+(on?' on':'')+(has?'':' lock');
     if(s.r>=0)it.style.borderColor=on?'#fff':RAR[s.r].c;
     const pv=shopPreview(has?s.id:'none');if(!has)pv.style.filter='brightness(0) opacity(.35)';it.appendChild(pv);
     const nm=document.createElement('div');nm.className='nm';nm.textContent=has?s.name:'???';it.appendChild(nm);
