@@ -32,6 +32,33 @@
   #btnRow{display:flex;gap:8px;margin-top:10px}
   body.touch #musBtn{right:62px}
   body.touch #infoBtn,body.touch #musBtn{width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;font-size:20px;border-radius:50%}
+  #shopBtn{position:fixed;top:max(10px, env(safe-area-inset-top));right:112px;z-index:5;padding:7px 12px;border-radius:18px;
+    background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.35);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+  body:not(.touch) #shopBtn{position:static}
+  body.touch #shopBtn{width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;font-size:20px;border-radius:50%}
+  #shop{position:fixed;inset:0;z-index:30;background:rgba(18,14,28,.82);display:none;align-items:center;justify-content:center;padding:16px}
+  #shop.show{display:flex}
+  #shop .card{background:#2a2438;border:2px solid #4a4060;border-radius:14px;padding:14px 12px;color:#eee;max-width:480px;width:100%;max-height:100%;overflow:auto;box-sizing:border-box}
+  #shop h3{margin:0 0 4px;color:#fac83c;font-size:18px}
+  #shop .sub{font-size:12px;color:#b8b0cc;margin:0 0 10px}
+  #shopList{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+  .shopItem{background:#1c1826;border:2px solid #3c3450;border-radius:10px;padding:6px;text-align:center}
+  .shopItem.on{border-color:#fac83c}
+  .shopItem canvas{width:64px;height:64px;image-rendering:pixelated;display:block;margin:0 auto}
+  .shopItem .nm{font-size:12px;margin:2px 0 6px;font-weight:600}
+  .shopItem button{width:100%;padding:6px 0;border-radius:8px;border:0;background:#fac83c;color:#22182f;font-weight:700;font-size:13px;cursor:pointer}
+  .shopItem button:disabled{background:#4a4060;color:#b8b0cc;cursor:default}
+  #gacha{text-align:center;background:#1c1826;border-radius:10px;padding:10px;margin-bottom:10px}
+  #gachaCv{width:96px;height:96px;image-rendering:pixelated;border:3px solid #4a4060;border-radius:12px;background:#2a2438}
+  #gachaRes{font-size:13px;margin:6px 0 8px;min-height:18px}
+  #gachaBtn{width:100%;padding:11px 0;border-radius:10px;border:0;background:#fac83c;color:#22182f;font-weight:800;font-size:16px;cursor:pointer}
+  #gachaBtn:disabled{background:#4a4060;color:#b8b0cc;cursor:default;font-size:13px}
+  #gacha .rates{font-size:11px;color:#8a82a0;margin-top:6px}
+  .shopItem{cursor:pointer}.shopItem.lock{cursor:default;opacity:.8}.shopItem .rr{font-size:10px;font-weight:700}
+  #shopToast{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:40;background:rgba(28,24,38,.92);color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+  #shopToast.show{opacity:1}
+  #shopBtn.off{opacity:.4}
+  #closeShop{margin-top:12px;width:100%;padding:10px;border-radius:10px;border:0;background:#4a4060;color:#fff;font-weight:700;font-size:15px}
   #info{position:fixed;inset:0;z-index:10;background:rgba(18,14,28,.78);display:none;align-items:center;justify-content:center;padding:16px}
   #info.show{display:flex}
   #info .card{background:#2a2438;border:2px solid #4a4060;border-radius:14px;padding:14px 12px;color:#eee;max-width:480px;width:100%;
@@ -65,9 +92,11 @@
 </head>
 <body>
 <div id="wrap"><canvas id="c" width="320" height="176"></canvas>
-<div id="hint">← → 이동 · Space / ↑ 점프 · ↓+점프 발판 내려가기 · X / J 공격 · I 상성표 · M 음악 · R 새 맵</div></div>
+<div id="hint">← → 이동 · Space / ↑ 점프 · ↓+점프 발판 내려가기 · X / J 공격 · I 상성표 · 스테이지 클리어 시 코인 획득 · B 뽑기(판 사이) · M 음악 · R 새 맵</div></div>
 <div id="lobby"><div class="card" id="lobbyCard"></div></div>
 <div id="infoBtn">📖 상성표</div><div id="musBtn">🔊 음악</div>
+<div id="shopBtn">🎁 뽑기</div>
+<div id="shop"><div class="card"><h3>🎁 외모 뽑기</h3><p class="sub">내 코인 🪙 <b id="shopWallet">0</b> · 게임에서 모은 코인이 쌓여요 · 외모만 바뀌어요</p><div id="gacha"><canvas id="gachaCv" width="96" height="96"></canvas><div id="gachaRes"></div><button id="gachaBtn">🎁 뽑기</button><div class="rates">일반 55% · 희귀 30% · 영웅 12% · 전설 3% · 중복이면 코인 일부 환급 · <span id="gachaPity"></span></div></div><p class="sub">도감 <b id="shopCount"></b> · 가진 외모를 눌러 장착</p><div id="shopList"></div><button id="closeShop">닫기</button></div></div>
 <div id="info"><div class="card"><h3>무기 상성표</h3><table id="effTable"></table>
 <p>▲ 약점 · 피해 2배 &nbsp; ▼ 저항 · 피해 절반 &nbsp; ✕ 튕겨냄 · 피해 없음<br>게임 중에는 들고 있는 무기 기준으로 몬스터 머리 위에 ▲ ▼ ✕ 가 표시돼요.</p>
 <button id="closeInfo">닫고 계속하기</button></div></div>
@@ -96,7 +125,7 @@ const OL='#22182f';
 // ---------- layout ----------
 const isTouch=('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches;
 if(isTouch){document.body.classList.add('touch');document.getElementById('pad').style.display='flex';}
-if(isTouch)document.getElementById('infoBtn').textContent='📖';else{const row=document.createElement('div');row.id='btnRow';row.appendChild(document.getElementById('musBtn'));row.appendChild(document.getElementById('infoBtn'));document.getElementById('wrap').appendChild(row);}
+if(isTouch){document.getElementById('infoBtn').textContent='📖';document.getElementById('shopBtn').textContent='🎁';}else{const row=document.createElement('div');row.id='btnRow';row.appendChild(document.getElementById('musBtn'));row.appendChild(document.getElementById('infoBtn'));row.appendChild(document.getElementById('shopBtn'));document.getElementById('wrap').appendChild(row);}
 function fit(){
   const w=innerWidth,h=innerHeight,portrait=h>w;
   const availH=isTouch&&portrait?h-150:h-(isTouch?0:80);
@@ -115,7 +144,7 @@ const key={l:false,r:false,j:false,a:false,d:false};let jumpPressed=false,atkPre
 const KM={ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j',KeyZ:'j',
   KeyX:'a',KeyJ:'a',KeyK:'a',KeyC:'a',KeyL:'a'};
 function press(k){if(k==='j'&&!key.j)jumpPressed=true;if(k==='a'&&!key.a)atkPressed=true;key[k]=true;}
-addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const k=KM[e.code];if(k){press(k);e.preventDefault();}
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const k=KM[e.code];if(k&&document.getElementById('shop').classList.contains('show'))return;if(k){press(k);e.preventDefault();}
   if(e.code==='KeyR'&&NET.mode==='solo'&&state!=='lobby')reset();anyInput();});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)key[k]=false;});
 function bindBtn(id,k){const el=document.getElementById(id);
@@ -355,6 +384,124 @@ let paused=false;
 function setInfo(on){paused=on&&NET.mode==='solo';jumpPressed=atkPressed=false;document.getElementById('info').classList.toggle('show',on);for(const k in key)key[k]=false;}
 document.getElementById('infoBtn').addEventListener('click',e=>{e.stopPropagation();setInfo(true);});
 document.getElementById('closeInfo').addEventListener('click',e=>{e.stopPropagation();setInfo(false);});
+// ===== gacha: coins collected across runs draw random accessories (looks only, no stats) =====
+const RAR=[{n:'일반',c:'#b8b0cc',p:55,ref:5},{n:'희귀',c:'#5ab0ff',p:30,ref:10},{n:'영웅',c:'#c070ff',p:12,ref:20},{n:'전설',c:'#fac83c',p:3,ref:40}];
+const GACHA_COST=20,PITY=40;   // a legendary is guaranteed on the 40th draw without one
+const SKINS=[{id:'none',name:'기본',r:-1},
+  {id:'cat',name:'고양이 귀',r:0},{id:'ribbon',name:'리본',r:0},{id:'flower',name:'꽃 핀',r:0},{id:'sprout',name:'새싹',r:0},{id:'headband',name:'머리띠',r:0},{id:'starpin',name:'별 핀',r:0},
+  {id:'shades',name:'선글라스',r:1},{id:'bunny',name:'토끼 귀',r:1},{id:'frog',name:'개구리 모자',r:1},{id:'phones',name:'헤드폰',r:1},{id:'patch',name:'안대',r:1},
+  {id:'wizard',name:'마법사 모자',r:2},{id:'viking',name:'바이킹 투구',r:2},{id:'santa',name:'산타 모자',r:2},{id:'devil',name:'악마 뿔',r:2},{id:'pirate',name:'해적 모자',r:2},{id:'ninja',name:'닌자 띠',r:2},
+  {id:'halo',name:'천사 후광',r:3},{id:'crown',name:'황금 왕관',r:3},{id:'flame',name:'불꽃 머리',r:3},{id:'unicorn',name:'유니콘 뿔',r:3},
+  {id:'cap',name:'야구 모자',r:0},{id:'beanie',name:'털 비니',r:0},{id:'leaf',name:'나뭇잎',r:0},{id:'mushroom',name:'버섯 모자',r:0},{id:'glasses',name:'동그란 안경',r:0},
+  {id:'bear',name:'곰 귀',r:1},{id:'fox',name:'여우 귀',r:1},{id:'goggles',name:'비행 고글',r:1},{id:'mask',name:'복면',r:1},{id:'antenna',name:'꿀벌 더듬이',r:1},
+  {id:'knight',name:'기사 투구',r:2},{id:'chef',name:'요리사 모자',r:2},{id:'tophat',name:'실크햇',r:2},{id:'wreath',name:'화관',r:2},{id:'dragon',name:'용의 뿔',r:2},{id:'cape',name:'영웅 망토',r:2},
+  {id:'wings',name:'천사 날개',r:3},{id:'batwing',name:'악마 날개',r:3},{id:'orbit',name:'별무리',r:3},{id:'rainbow',name:'무지개',r:3}];
+const HEADY=[[11,12,11,12],[11,10,11,10]];   // top row of the hood in each hero frame
+let bankMsg={t:0,s:''};
+function bankShow(n){bankMsg={t:2.4,s:'코인 +'+n+' 획득! (보유 '+wallet+')'};}
+let wallet=0,owned=['none'],mySkin='none',bankSeq=0,lastBankSeq=-1,pity=0,gachaBusy=false;
+try{wallet=Math.max(0,parseInt(localStorage.getItem('hoodWallet')||'0',10)||0);owned=JSON.parse(localStorage.getItem('hoodOwned')||'["none"]');if(!Array.isArray(owned))owned=['none'];
+  mySkin=localStorage.getItem('hoodSkin')||'none';pity=Math.max(0,parseInt(localStorage.getItem('hoodPity')||'0',10)||0);}catch(e){}
+owned=owned.filter(id=>SKINS.some(s=>s.id===id));if(!owned.includes('none'))owned.unshift('none');
+if(!owned.includes(mySkin))mySkin='none';
+function saveShop(){try{localStorage.setItem('hoodWallet',String(wallet));localStorage.setItem('hoodOwned',JSON.stringify(owned));localStorage.setItem('hoodSkin',mySkin);localStorage.setItem('hoodPity',String(pity));}catch(e){}}
+function walletAdd(n){if(n>0){wallet+=n;saveShop();}}
+// draws an accessory in hero-frame coordinates (0..31); the caller has already applied position/flip
+function drawAcc(c,id,t,tm){const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};const O='#22182f',Y='#fac83c';tm=tm||0;
+  if(id==='cat'){for(const x0 of [12,18]){r(x0,t-4,2,1,O);r(x0-1,t-3,4,3,O);r(x0,t-3,2,2,'#ff9ab0');}}
+  else if(id==='ribbon'){r(17,t-3,7,4,O);r(18,t-2,2,2,'#ff5a8a');r(21,t-2,2,2,'#ff5a8a');r(20,t-2,1,2,'#c02050');}
+  else if(id==='flower'){const P='#ff8ac0';r(18,t-3,5,5,O);r(19,t-3,3,5,P);r(18,t-2,5,3,P);r(20,t-1,1,1,Y);}
+  else if(id==='sprout'){r(15,t-4,1,4,'#2f7a32');r(12,t-6,3,2,O);r(13,t-6,2,1,'#6ad060');r(14,t-5,1,1,'#6ad060');r(16,t-7,3,2,O);r(16,t-7,2,1,'#6ad060');r(16,t-6,1,1,'#6ad060');}
+  else if(id==='headband'){r(11,t+1,10,3,O);r(12,t+2,8,1,'#de4040');r(18,t+1,1,1,'#ff9090');}
+  else if(id==='starpin'){r(18,t-1,5,1,Y);r(20,t-3,1,5,Y);r(19,t-2,3,3,Y);r(20,t-1,1,1,'#fff6a0');if(Math.floor(tm*3)%2)r(23,t-4,1,1,'#fff');}
+  else if(id==='shades'){r(12,t+4,8,3,O);r(13,t+5,2,1,'#3a3450');r(17,t+5,2,1,'#3a3450');r(13,t+5,1,1,'#7cd0ff');r(17,t+5,1,1,'#7cd0ff');}
+  else if(id==='bunny'){for(const x0 of [12,17]){r(x0,t-8,4,8,O);r(x0+1,t-7,2,7,'#f4f0f8');r(x0+1,t-6,1,4,'#ff9ab0');}}
+  else if(id==='frog'){r(11,t-2,10,3,O);r(12,t-1,8,2,'#5ac850');for(const x0 of [11,17]){r(x0,t-5,4,4,O);r(x0+1,t-4,2,2,'#fff');r(x0+2,t-3,1,1,O);}}
+  else if(id==='phones'){r(11,t-2,10,1,O);r(10,t-1,1,3,O);r(21,t-1,1,3,O);r(9,t+2,3,5,O);r(10,t+3,1,3,'#de4040');r(20,t+2,3,5,O);r(21,t+3,1,3,'#de4040');}
+  else if(id==='patch'){r(12,t+2,4,1,O);r(11,t+3,2,1,O);r(16,t+3,4,4,O);r(17,t+4,2,2,'#3a3048');}
+  else if(id==='wizard'){r(9,t-1,14,3,O);r(10,t,12,1,'#6a3ab4');r(11,t-4,10,4,O);r(12,t-3,8,3,'#6a3ab4');r(12,t-7,8,4,O);r(13,t-6,6,3,'#6a3ab4');
+    r(13,t-9,6,3,O);r(14,t-8,4,2,'#6a3ab4');r(14,t-11,4,3,O);r(15,t-10,2,2,'#6a3ab4');r(15,t-5,2,2,Y);}
+  else if(id==='viking'){r(11,t-3,10,4,O);r(12,t-2,8,3,'#9aa4b8');r(12,t-2,8,1,'#c8d0e0');r(15,t,2,1,Y);
+    for(const[a,b2]of[[8,9],[22,21]]){r(Math.min(a,b2),t-2,2,2,'#f4ecd8');r(a,t-4,1,2,'#f4ecd8');}}
+  else if(id==='santa'){r(10,t-2,12,3,O);r(11,t-1,10,1,'#fff');r(12,t-5,8,3,O);r(13,t-4,6,2,'#de3030');r(15,t-7,6,3,O);r(16,t-6,4,1,'#de3030');r(20,t-7,3,3,O);r(21,t-6,1,1,'#fff');}
+  else if(id==='devil'){for(const x0 of [12,18]){r(x0,t-3,2,3,O);r(x0,t-2,2,2,'#e03030');r(x0+(x0<15?0:1),t-4,1,1,O);}}
+  else if(id==='pirate'){r(9,t-1,14,2,O);r(10,t-4,12,3,O);r(11,t-3,10,2,'#2a2436');r(10,t-1,12,1,'#3a3450');r(15,t-3,2,2,'#f4f0f8');r(15,t-2,1,1,O);}
+  else if(id==='ninja'){const b=Math.round(Math.sin(tm*8));r(11,t+2,10,2,'#2a2436');r(19,t+2,1,1,'#9a90b0');r(8,t+3+b,3,1,'#2a2436');r(6,t+4,3,1,'#2a2436');}
+  else if(id==='cap'){r(11,t-2,9,3,O);r(12,t-1,7,2,'#3a7ad8');r(19,t,4,2,O);r(19,t,3,1,'#2a5ab0');r(15,t-1,2,1,'#fff');}
+  else if(id==='beanie'){r(11,t-3,10,4,O);r(12,t-2,8,2,'#e07a30');r(12,t,8,1,'#b85a20');r(15,t-6,3,3,O);r(16,t-5,1,1,'#fff');}
+  else if(id==='leaf'){r(16,t-4,1,4,'#3a6a2a');r(17,t-7,5,3,O);r(18,t-6,3,1,'#6ad060');r(17,t-6,1,1,'#4aa040');}
+  else if(id==='mushroom'){r(10,t-4,12,4,O);r(11,t-3,10,3,'#e04040');r(12,t-3,2,1,'#fff');r(17,t-2,2,1,'#fff');r(20,t-3,1,1,'#fff');}
+  else if(id==='glasses'){r(12,t+4,3,3,O);r(17,t+4,3,3,O);r(13,t+5,1,1,'#bfe8ff');r(18,t+5,1,1,'#bfe8ff');r(15,t+5,2,1,O);}
+  else if(id==='bear'){for(const x0 of [11,17]){r(x0,t-3,4,3,O);r(x0+1,t-2,2,1,'#c08050');}}
+  else if(id==='fox'){for(const x0 of [11,18]){r(x0,t-5,3,5,O);r(x0+1,t-4,1,3,'#ff8a30');r(x0+1,t-1,1,1,'#fff');}}
+  else if(id==='goggles'){r(11,t+1,10,1,'#6a4a30');r(12,t,4,3,O);r(17,t,4,3,O);r(13,t+1,2,1,'#7cf0d0');r(18,t+1,2,1,'#7cf0d0');}
+  else if(id==='mask'){r(12,t+6,8,3,O);r(13,t+6,6,2,'#3a3a8a');r(10,t+6,2,1,'#3a3a8a');r(9,t+7,2,1,'#3a3a8a');}
+  else if(id==='antenna'){const b=Math.round(Math.sin(tm*5));r(13,t-4,1,4,O);r(18,t-4,1,4,O);r(12+b,t-7,3,3,O);r(17+b,t-7,3,3,O);r(13+b,t-6,1,1,Y);r(18+b,t-6,1,1,Y);}
+  else if(id==='knight'){r(11,t-2,10,10,O);r(12,t-1,8,8,'#9aa4b8');r(12,t-1,8,1,'#c8d0e0');r(12,t+4,8,1,O);r(15,t+5,2,2,'#7a8498');r(15,t-5,3,4,O);r(16,t-4,1,3,'#de3030');r(13,t-6,3,2,'#de3030');}
+  else if(id==='chef'){r(11,t-2,10,3,O);r(12,t-1,8,1,'#e8e4f0');r(10,t-8,12,6,O);r(11,t-7,10,5,'#fff');r(13,t-7,1,4,'#e8e4f0');r(18,t-7,1,4,'#e8e4f0');}
+  else if(id==='tophat'){r(9,t-1,14,2,O);r(12,t-8,8,7,O);r(13,t-7,6,6,'#2a2436');r(13,t-3,6,1,'#de3030');r(14,t-7,1,3,'#4a4060');}
+  else if(id==='wreath'){r(11,t-1,10,2,'#3a8a3a');const F=['#ff8ac0','#fac83c','#fff','#ff8ac0'];F.forEach((col,i)=>{r(11+i*3,t-2,2,2,col);});}
+  else if(id==='dragon'){for(const s of [-1,1]){const x=s<0?11:19;r(x,t-3,2,3,O);r(x+s,t-6,2,4,O);r(x+s*2,t-8,2,3,O);r(x,t-2,1,1,'#8a6ad8');r(x+s,t-5,1,2,'#8a6ad8');r(x+s*2,t-7,1,1,'#b8a0ff');}}
+  else if(id==='orbit'){for(let k=0;k<3;k++){const a=tm*2+k*2.09,x=Math.round(15+Math.cos(a)*10),y=Math.round(t+2+Math.sin(a)*3);r(x,y-1,1,3,Y);r(x-1,y,3,1,Y);r(x,y,1,1,'#fff');}}
+  else if(id==='rainbow'){const C=['#ff5a5a','#ffa040','#fae040','#5ad060','#5ab0ff'];C.forEach((col,k)=>{r(8+k,t-8+k,16-2*k,1,col);r(8+k,t-8+k,1,6-k,col);r(23-k,t-8+k,1,6-k,col);});}
+  else if(id==='halo'){const b=Math.round(Math.sin(tm*3));c.globalAlpha*=.9;r(12,t-6+b,8,1,'#fff6a0');r(11,t-5+b,1,1,'#fff6a0');r(20,t-5+b,1,1,'#fff6a0');r(12,t-4+b,8,1,'#e8c84a');c.globalAlpha/=.9;}
+  else if(id==='crown'){r(11,t-4,10,4,O);r(11,t-6,2,2,O);r(15,t-6,2,2,O);r(19,t-6,2,2,O);r(12,t-3,8,2,Y);r(12,t-5,1,2,Y);r(16,t-5,1,2,Y);r(19,t-5,1,2,Y);r(15,t-3,2,1,'#de4040');}
+  else if(id==='flame'){const f=Math.floor(tm*10)%2;r(12,t-3,8,3,'#ff5a20');r(13,t-5-f,6,3,'#ff8a30');r(14,t-7+f,4,3,Y);r(15,t-9-f,2,2,'#fff6a0');r(11+f*8,t-5,1,2,'#ff8a30');}
+  else if(id==='unicorn'){r(14,t-2,4,2,O);r(15,t-2,2,1,Y);r(15,t-5,3,3,O);r(16,t-4,1,2,'#ffe890');r(16,t-8,2,3,O);r(16,t-7,1,2,Y);if(Math.floor(tm*4)%2){r(20,t-7,1,1,'#fff');r(12,t-5,1,1,'#ffb0e0');}}
+}
+const BACK_SKINS=['cape','wings','batwing'];
+// layer drawn behind the hero (wings, capes); mirrored around the body centre
+function drawAccBack(c,id,t,tm){if(!BACK_SKINS.includes(id))return;tm=tm||0;const O='#22182f';const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
+  const m=(x,y,w,h,col)=>{r(x,y,w,h,col);r(31-x-w,y,w,h,col);};const f=Math.round(Math.sin(tm*6));
+  if(id==='cape'){const b=Math.round(Math.sin(tm*5));m(9,t+8,3,12,O);m(10,t+9,2,10,'#c02040');r(8+b,t+19,4,2,O);r(9+b,t+19,2,1,'#c02040');}
+  else if(id==='wings'){m(4,t+6-f,8,5,O);m(2,t+8-f,4,5,O);m(5,t+7-f,6,3,'#fff');m(3,t+9-f,3,3,'#e8eeff');m(4,t+12-f,2,1,'#e8eeff');}
+  else if(id==='batwing'){m(3,t+5-f,9,5,O);m(5,t+6-f,6,3,'#5a2a6a');m(3,t+10-f,2,2,O);m(6,t+10-f,2,2,O);m(4,t+6-f,1,4,'#5a2a6a');m(2,t+4-f,2,2,O);}
+}
+function shopPreview(id,sz){sz=sz||64;const cv2=document.createElement('canvas');cv2.width=sz;cv2.height=sz;const c=cv2.getContext('2d');c.imageSmoothingEnabled=false;
+  c.scale(sz/32,sz/32);c.translate(0,4);drawAccBack(c,id,HEADY[0][0],performance.now()/1000);if(IMG.hero&&IMG.hero.complete)c.drawImage(IMG.hero,0,0,32,32,0,0,32,32);drawAcc(c,id,HEADY[0][0],performance.now()/1000);return cv2;}
+function skinOf(id){return SKINS.find(s=>s.id===id);}
+function rollSkin(){const leg=pity+1>=PITY;let x=Math.random()*100,ri=0;
+  if(leg)ri=3;else{for(ri=0;ri<3;ri++){if(x<RAR[ri].p)break;x-=RAR[ri].p;}}
+  const pool=SKINS.filter(s=>s.r===ri);return pool[Math.floor(Math.random()*pool.length)];}
+function gachaDraw(){if(gachaBusy||wallet<GACHA_COST)return;wallet-=GACHA_COST;const s=rollSkin();const dup=owned.includes(s.id);
+  pity=s.r===3?0:pity+1;let ref=0;if(dup){ref=RAR[s.r].ref;wallet+=ref;}else owned.push(s.id);saveShop();   // result is saved before the animation
+  gachaBusy=true;const cvs=document.getElementById('gachaCv'),res=document.getElementById('gachaRes'),btn=document.getElementById('gachaBtn');btn.disabled=true;
+  const show=(id,col)=>{const c=cvs.getContext('2d');c.clearRect(0,0,96,96);c.drawImage(shopPreview(id,96),0,0);cvs.style.borderColor=col;};
+  let n=0;res.textContent='두근두근...';res.style.color='#eee';
+  const iv=setInterval(()=>{const k=SKINS[1+Math.floor(Math.random()*(SKINS.length-1))];show(k.id,RAR[k.r].c);SFX.coin();
+    if(++n>=9){clearInterval(iv);show(s.id,RAR[s.r].c);gachaBusy=false;
+      res.innerHTML='<b style="color:'+RAR[s.r].c+'">['+RAR[s.r].n+'] '+s.name+'</b> '+(dup?'· 이미 있어요 (🪙 +'+ref+' 환급)':'· <b style="color:#7cf08a">NEW!</b>');
+      if(s.r===3)SFX.win();else if(!dup)SFX.upgrade();else SFX.equip();renderShop(true);}},70);}
+function renderShop(keep){const L=document.getElementById('shopList');document.getElementById('shopWallet').textContent=wallet;L.innerHTML='';
+  const btn=document.getElementById('gachaBtn');btn.disabled=gachaBusy||wallet<GACHA_COST;btn.textContent=wallet<GACHA_COST?'🪙 '+GACHA_COST+' 필요 (게임에서 코인을 모아요)':'🎁 뽑기 (🪙 '+GACHA_COST+')';
+  document.getElementById('gachaPity').textContent='전설 확정까지 '+(PITY-pity)+'회';
+  if(!keep&&!gachaBusy){const c=document.getElementById('gachaCv').getContext('2d');c.clearRect(0,0,96,96);c.drawImage(shopPreview(mySkin,96),0,0);document.getElementById('gachaCv').style.borderColor='#4a4060';
+    document.getElementById('gachaRes').textContent='코인 '+GACHA_COST+'개로 무작위 외모 1개';document.getElementById('gachaRes').style.color='#b8b0cc';}
+  document.getElementById('shopCount').textContent=(owned.length-1)+' / '+(SKINS.length-1);
+  for(const s of SKINS){const has=owned.includes(s.id),on=mySkin===s.id;const it=document.createElement('div');it.className='shopItem'+(on?' on':'')+(has?'':' lock');
+    if(s.r>=0)it.style.borderColor=on?'#fff':RAR[s.r].c;
+    const pv=shopPreview(has?s.id:'none');if(!has)pv.style.filter='brightness(0) opacity(.35)';it.appendChild(pv);
+    const nm=document.createElement('div');nm.className='nm';nm.textContent=has?s.name:'???';it.appendChild(nm);
+    const rr=document.createElement('div');rr.className='rr';rr.textContent=s.r<0?'기본':RAR[s.r].n;rr.style.color=s.r<0?'#b8b0cc':RAR[s.r].c;it.appendChild(rr);
+    if(has)it.addEventListener('click',e=>{e.stopPropagation();if(on)return;SFX.equip();mySkin=s.id;saveShop();applyMySkin();renderShop(true);});
+    L.appendChild(it);}}
+function applyMySkin(){if(typeof me!=='undefined'&&me)me.skin=mySkin;const r=roster.find(x=>x.id===NET.myId);if(r)r.skin=mySkin;
+  if(NET.mode==='guest'&&NET.host&&NET.host.open){try{NET.host.send(JSON.stringify({t:'skin',id:mySkin}));}catch(e){}}}
+// host bumps bankSeq when coins are kept (stage cleared / survival won); every client credits its own player's bank once
+function walletSync(){if(!me)return;if(lastBankSeq<0){lastBankSeq=bankSeq;return;}if(bankSeq!==lastBankSeq){lastBankSeq=bankSeq;const n=me.bank||0;if(n>0){walletAdd(n);bankShow(n);}}}
+function bankPlayers(win){bankSeq++;for(const pl of players)pl.bank=(!win||pl===win)?(pl.coinRun||0):0;}
+function shopHint(){return wallet>=GACHA_COST?(isTouch?' · 🎁 뽑기 가능!':' · B 뽑기 가능!'):'';}
+function shopAllowed(){return state==='title'||state==='over'||state==='clear'||state==='lobby';}
+function shopToast(){let t=document.getElementById('shopToast');if(!t){t=document.createElement('div');t.id='shopToast';document.body.appendChild(t);}
+  t.textContent='뽑기는 판이 끝난 뒤에 할 수 있어요';t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1400);}
+function setShop(on){if(on&&!shopAllowed()){shopToast();return;}const solo=typeof NET==='undefined'||NET.mode==='solo';if(solo&&!document.getElementById('info').classList.contains('show'))paused=on;jumpPressed=atkPressed=false;for(const k in key)key[k]=false;
+  if(on)renderShop();document.getElementById('shop').classList.toggle('show',on);}
+document.getElementById('shopBtn').addEventListener('click',e=>{e.stopPropagation();setShop(true);});
+document.getElementById('gachaBtn').addEventListener('click',e=>{e.stopPropagation();gachaDraw();});
+document.getElementById('closeShop').addEventListener('click',e=>{e.stopPropagation();setShop(false);if(!document.getElementById('lobby').classList.contains('hide'))renderLobby();});
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const open=document.getElementById('shop').classList.contains('show');
+  if(e.code==='KeyB'||(e.code==='Escape'&&open)){setShop(!open);e.preventDefault();}});
+
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(e.code==='KeyI'||(e.code==='Escape'&&paused)){setInfo(!paused);e.preventDefault();}});
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -482,13 +629,14 @@ function reset(full=true){
   g=best.g;R=best.r;}
   grid=g;reachList=R;ents=[];parts=[];arrows=[];fireballs=[];popups=[];waves=[];seeds=[];blocks=[];booms=[];bombs=[];bones=[];rings=[];
   totalCoins=0;hasKey=false;shake=0;blockTimer=4;doorMsgT=0;
-  if(full){coins=0;timer=0;playTime=0;}
+  coins=0;if(full){timer=0;playTime=0;}   // the HUD counts this stage's coins only
   spawnPt=[sx,sy];
   const prev={};for(const pl of players)prev[pl.id]=pl;
   players=roster.map((r,i)=>{const o=prev[r.id],keep=!full&&o;
     const pl=newPlayer(r,i);if(keep){pl.weapon=o.weapon;pl.lv=o.lv;pl.hp=o.dead?2:Math.min(3,o.hp+1);pl.inv=1.5;}return pl;});
   for(const pl of players){const r=roster.find(x=>x.id===pl.id);if(r&&r.bot){pl.bot=true;pl.blv=gmode==='surv'?botLv:COOP_BOT_LV;pl.ai={};}}
   survN=players.length;
+  for(const pl of players)if(pl.id===NET.myId)pl.skin=mySkin;
   me=players.find(p=>p.id===NET.myId)||players[0];P=me;updAtkBtn();
   const used=new Set(),mark=(x,y)=>{for(let a=-1;a<=1;a++)used.add((x+a)+','+y);};
   const far=([x,y])=>Math.abs(x-sx)+Math.abs(y-sy)>14;
@@ -540,7 +688,7 @@ function reset(full=true){
 }
 function newPlayer(r,i){const sx=spawnPt[0]+(i%4),sy=spawnPt[1];
   return {id:r.id,name:r.name,col:r.col,x:sx*T+2,y:(sy+1)*T-19,w:12,h:19,vx:0,vy:0,face:1,ground:false,coyote:0,jbuf:0,hp:3,inv:0,anim:0,drop:0,
-    atk:0,atkCd:0,swing:0,bowT:0,castT:0,weapon:null,lv:0,dead:false,kills:0,inp:{l:0,r:0,j:0,a:0,d:0},jp:false,ap:false};}
+    atk:0,atkCd:0,swing:0,bowT:0,castT:0,weapon:null,lv:0,dead:false,kills:0,inp:{l:0,r:0,j:0,a:0,d:0},jp:false,ap:false,skin:r.skin||'none',coinRun:0};}
 const alive=()=>players.filter(p=>!p.dead);
 function nearestAlive(x,y){let b=null,bd=1e18;for(const p of players){if(p.dead)continue;const d=(p.x-x)**2+(p.y-y)**2;if(d<bd){bd=d;b=p;}}return b;}
 function randAlive(){const a=alive();return a.length?a[rnd(0,a.length-1)]:players[0];}
@@ -931,9 +1079,9 @@ function addBots(){
   roster=roster.filter(r=>!r.bot);
   if(roster.length!==1||gmode!=='surv')return;
   const n=3;
-  for(let i=0;i<n;i++){const c=COLS_FREE()[0];roster.push({id:'bot'+i,name:'P'+(c+1),col:c,bot:true});}}
+  for(let i=0;i<n;i++){const c=COLS_FREE()[0];roster.push({id:'bot'+i,name:'P'+(c+1),col:c,bot:true,skin:SKINS[rnd(0,SKINS.length-1)].id});}}
 function survEnd(w){
-  winner=w?w.name:null;state='over';SFX.win();if(w)burst(w.x+6,w.y+8,'#fac83c',30,140);
+  winner=w?w.name:null;state='over';SFX.win();if(w)bankPlayers(w);if(w)burst(w.x+6,w.y+8,'#fac83c',30,140);
   if(players.some(p=>p.bot)){const pv=botLv;if(w&&!w.bot)botLv=Math.min(BOT_MAX,botLv+1);botUp=botLv>pv;}}
 function update(dt){
   timer+=dt;
@@ -967,7 +1115,7 @@ function update(dt){
   if(doorMsgT>0)doorMsgT-=dt;
   const atDoor=door.active&&door.appear<=0&&alive().find(p=>overlap(p,door));
   if(atDoor){P=atDoor;
-    if(hasKey){SFX.win();stage++;reset(false);return;}
+    if(hasKey){SFX.win();const bk={};for(const pl of players)bk[pl.id]=pl.coinRun||0;stage++;reset(false);bankSeq++;for(const pl of players)pl.bank=bk[pl.id]||0;return;}   // coins are kept only by clearing the stage
     else if(doorMsgT<=0){popup('열쇠가 필요해요!',door.x+8,door.y-6,'#ffb0b0');doorMsgT=1.5;SFX.empty();}}
   }
   // entities
@@ -991,7 +1139,7 @@ function update(dt){
         }else{setWeapon(e.wp,1);SFX.equip();popup(WEAPONS[e.wp].name+' 장착!',e.x+6,e.y-4,'#fac83c');burst(e.x+6,e.y+6,'#fac83c',12,70);}}
     }else if(taker){
       e.gone=true;
-      if(e.t==='coin'){coins++;SFX.coin();burst(e.x+5,e.y+5,'#fac83c',6,40);}
+      if(e.t==='coin'){coins++;P.coinRun=(P.coinRun||0)+1;SFX.coin();burst(e.x+5,e.y+5,'#fac83c',6,40);}
       else if(e.t==='potion'){if(P.hp<3)P.hp++;SFX.heal();burst(e.x+5,e.y+5,'#78c8ff',10,50);}
       else if(e.t==='key'){hasKey=true;SFX.key();burst(e.x+7,e.y+4,'#fac83c',16,80);popup('열쇠 획득! 문을 찾으세요',P.x+6,P.y-8,'#fac83c');}
     }
@@ -1251,6 +1399,8 @@ function drawWand(){
   ctx.rotate(P.castT>0?1.1:.25);wandPixels(P.castT>0);ctx.restore();}
 
 function draw(){
+  {const ok=shopAllowed();const sb=document.getElementById('shopBtn');if(sb.classList.contains('off')===ok)sb.classList.toggle('off',!ok);if(!ok&&document.getElementById('shop').classList.contains('show'))setShop(false);}
+  walletSync();
   if(!me)return;
   let sx=0,sy=0;if(shake>0){sx=(Math.random()-.5)*4;sy=(Math.random()-.5)*4;}
   P=me;bg();ctx.save();ctx.translate(Math.round(-camX+sx),Math.round(-camY+sy));
@@ -1363,8 +1513,8 @@ function drawPlayer(){
     if((P.atk>0||P.castT>0)&&P.ground){row=0;f=0;}
     const dx=Math.round(P.x-10),dy=Math.round(P.y-11);
     const hi=HEROES[P.col]||IMG.hero;
-    ctx.save();if(P.face<0){ctx.translate(dx+32,dy);ctx.scale(-1,1);ctx.drawImage(hi,f*32,row*32,32,32,0,0,32,32);}
-    else ctx.drawImage(hi,f*32,row*32,32,32,dx,dy,32,32);ctx.restore();
+    ctx.save();if(P.face<0){ctx.translate(dx+32,dy);ctx.scale(-1,1);}else ctx.translate(dx,dy);drawAccBack(ctx,P.skin,HEADY[row][f],timer);ctx.drawImage(hi,f*32,row*32,32,32,0,0,32,32);
+    drawAcc(ctx,P.skin,HEADY[row][f],timer);ctx.restore();
     if(players.length>1)txt(P.name,Math.round(P.x+P.w/2),Math.round(P.y-14),PCOLS[P.col],7);
     if(P.weapon==='sword')drawSword();else if(P.weapon==='bow')drawBow();else if(P.weapon==='wand')drawWand();
     else if(P.weapon==='boomerang'&&!booms.some(m=>m.owner===P.id)){ctx.save();ctx.translate(Math.round(P.face>0?P.x+P.w+1:P.x-1),Math.round(P.y+11));ctx.rotate(P.face*.8);boomPixels();ctx.restore();}
@@ -1389,7 +1539,9 @@ function drawHUD(){
     txt('👑 '+BOSSNAME[effKey(bs)],VW/2,y+12,'#ffb0b8',8);}}
   if(gmode==='surv'){txt('⚔ 처치 '+(me.kills||0),VW-6,8,'#ffb0b8',9,'right');txt('강화까지 '+Math.ceil(SURV_STEP-survT)+'초',VW-6,20,'#9aa0b4',8,'right');}
   else{
-  item(0,VW-58,2);txt('x '+coins,VW-41,7,'#fff',8,'left');
+  item(0,VW-58,2);txt('x '+(me?me.coinRun||0:0),VW-41,7,'#fff',8,'left');
+  if(bankMsg.t>0){bankMsg.t-=1/60;ctx.globalAlpha=Math.min(1,bankMsg.t*2);R(VW-132,30,130,13,'rgba(28,24,38,.7)');txt(bankMsg.s,VW-67,37,'#fac83c',8);ctx.globalAlpha=1;}
+
   ctx.globalAlpha=hasKey?1:.3;item(7,VW-78,2);ctx.globalAlpha=1;
   if(door.active){txt('문 '+Math.ceil(door.t)+'초',VW-74,20,door.t<5?'#ff8090':'#fac83c',8,'right');doorArrow();}
   else txt('문 닫힘',VW-74,20,'#9aa0b4',8,'right');}
@@ -1398,10 +1550,10 @@ function drawHUD(){
     txt(stage>1?'몬스터 최대 '+enemyCount(stage)+'마리 · 체력 ×'+stageHp(stage).toFixed(1)+' · 속도 ×'+stageSpd(stage).toFixed(2):'몬스터 최대 '+enemyCount(stage)+'마리 · 열쇠 몬스터를 찾아 문으로 탈출!',VW/2,by+16,'#ffffff',9);ctx.globalAlpha=1;}}
   if(state==='title'&&NET.mode==='solo')overlay('후드 모험가','열쇠를 숨긴 몬스터를 찾아 쓰러뜨리고, 나타났다 사라지는 문으로 탈출하세요',isTouch?'JUMP 버튼을 눌러 시작':'Space를 눌러 시작');
   if(state==='over'&&gmode==='surv'){const rk=players.slice().sort((a,b)=>(b.kills||0)-(a.kills||0)).map(p=>p.name+' '+(p.kills||0)+'킬').join(' · ');
-    overlay(winner?'🏆 '+winner+' 승리!':'무승부!',rk,isTouch?'JUMP로 새 맵에서 다시 대결':'Space로 새 맵에서 다시 대결');}
-  else if(state==='over')overlay('GAME OVER','STAGE '+stage+' 도달 · 코인 '+coins+'개',isTouch?'JUMP로 새 맵에서 다시':'Space로 새 맵에서 다시');
+    overlay(winner?'🏆 '+winner+' 승리!':'무승부!',rk,isTouch?'JUMP로 새 맵에서 다시 대결'+shopHint():'Space로 새 맵에서 다시 대결'+shopHint());}
+  else if(state==='over')overlay('GAME OVER','STAGE '+stage+' 도달 · 코인 '+(me?me.coinRun||0:0)+'개 잃음 (보유 '+wallet+')',isTouch?'JUMP로 새 맵에서 다시'+shopHint():'Space로 새 맵에서 다시'+shopHint());
   if(NET.mode!=='solo'&&NET.code)txt('방 '+NET.code+' · '+players.length+'명',VW-4,VH-6,'rgba(255,255,255,.6)',7,'right');
-  if(state==='clear')overlay('탈출 성공!','코인 '+coins+'개 · '+playTime.toFixed(1)+'초',isTouch?'JUMP로 새 맵 도전':'Space로 새 맵 도전');
+  if(state==='clear')overlay('탈출 성공!','이번 판 코인 +'+coins+' (보유 '+wallet+') · '+playTime.toFixed(1)+'초',isTouch?'JUMP로 새 맵 도전'+shopHint():'Space로 새 맵 도전'+shopHint());
 }
 let wTipDone=false;try{wTipDone=localStorage.getItem('hoodWTip')==='1';}catch(e){}
 // first-weapon guide: points at the nearest ? block until the player gets a weapon for the first time (once per device)
@@ -1507,10 +1659,10 @@ const popup0=popup;popup=function(t,x,y,col='#fff'){popup0(t,x,y,col);if(NET.mod
 let gridFull=true,lastGrid=null;
 const R1=v=>Math.round(v*10)/10;
 const EK=['boss','skin','kind','k','x','y','w','h','vx','vy','hp','maxhp','dead','flash','faded','ph','charge','wind','stun','cdir','aim','pose','face','open','ground','hasKey'];
-const PK=['id','name','col','x','y','vx','vy','face','ground','hp','inv','anim','atk','swing','bowT','castT','weapon','lv','dead','spdT','atkT','kills','spec'];
+const PK=['id','name','col','x','y','vx','vy','face','ground','hp','inv','anim','atk','swing','bowT','castT','weapon','lv','dead','spdT','atkT','kills','spec','skin','coinRun','bank'];
 const pick=(o,ks)=>{const r={};for(const k of ks){const v=o[k];if(v!==undefined&&v!==0&&v!==false&&v!==null)r[k]=typeof v==='number'?R1(v):v;}return r;};
 function snapshot(){
-  const s={t:'s',th:theme,gm:gmode,wn:winner,sv:R1(survT),st:state,stg:stage,co:coins,hk:hasKey,tm:R1(timer),pt:R1(playTime),bn:R1(banner),sh:R1(shake),
+  const s={t:'s',bq:bankSeq,th:theme,gm:gmode,wn:winner,sv:R1(survT),st:state,stg:stage,co:coins,hk:hasKey,tm:R1(timer),pt:R1(playTime),bn:R1(banner),sh:R1(shake),
     door:pick(door,['x','y','active','t','appear']),bl:blocks.map(b=>[b.tx,b.ty,R1(b.life)]),
     pl:players.map(p=>pick(p,PK)),
     en:ents.map(e=>e.enemy?Object.assign({e:1},pick(e,EK)):pick(e,['t','x','y','wp','bf','life','phys','ground'])),
@@ -1541,6 +1693,7 @@ function hostOnData(conn,raw){
   let m;try{m=typeof raw==='string'?JSON.parse(raw):raw;}catch(e){return;}
   const pl=players.find(p=>p.id===conn.peer);
   if(m&&m.t==='in'&&pl){const k=m.k&&typeof m.k==='object'?m.k:{};pl.inp={l:k.l?1:0,r:k.r?1:0,j:k.j?1:0,a:k.a?1:0,d:k.d?1:0};if(m.jp)pl.jp=true;if(m.ap)pl.ap=true;}
+  if(m&&m.t==='skin'&&typeof m.id==='string'&&SKINS.some(s=>s.id===m.id)){const r=roster.find(x=>x.id===conn.peer);if(r)r.skin=m.id;if(pl)pl.skin=m.id;}
 }
 function hostAddGuest(conn){
   if(!COLS_FREE().length){const b=roster.find(r=>r.bot);if(b){roster=roster.filter(r=>r!==b);const bp=players.find(p=>p.id===b.id);if(bp){players=players.filter(p=>p!==bp);popup(bp.name+' 나감',bp.x+6,bp.y-10,'#9aa0b4');}}}
@@ -1573,14 +1726,14 @@ function guestTick(dt){
 }
 function guestOnData(raw){
   let m;try{m=typeof raw==='string'?JSON.parse(raw):raw;}catch(e){return;}
-  if(m.t==='welcome'){clearTimeout(netTimer);lobbyErr='';setTimeout(micRelease,3000);NET.myId=m.id;lobbyMsg='연결됐어요! 방장이 시작하길 기다리는 중… ('+m.name+')';renderLobby();return;}
+  if(m.t==='welcome'){clearTimeout(netTimer);lobbyErr='';setTimeout(micRelease,3000);NET.myId=m.id;try{NET.host.send(JSON.stringify({t:'skin',id:mySkin}));}catch(e){}lobbyMsg='연결됐어요! 방장이 시작하길 기다리는 중… ('+m.name+')';renderLobby();return;}
   if(m.t==='full'){lobbyErr='방이 가득 찼어요 (최대 4명)';renderLobby();return;}
   if(m.t!=='s')return;
   if(m.grid){grid=m.grid.map(r=>r.split(''));}
   if(m.gd&&grid)for(const [x,y,c] of m.gd)grid[y][x]=c;
   if(!grid)return;
   const wasLobby=state==='lobby';
-  theme=m.th||'grass';gmode=m.gm||'coop';winner=m.wn||null;survT=m.sv||0;state=m.st;stage=m.stg;coins=m.co;hasKey=m.hk;timer=m.tm;playTime=m.pt;banner=m.bn;if(m.sh>shake)shake=m.sh;
+  if(typeof m.bq==='number')bankSeq=m.bq;theme=m.th||'grass';gmode=m.gm||'coop';winner=m.wn||null;survT=m.sv||0;state=m.st;stage=m.stg;coins=m.co;hasKey=m.hk;timer=m.tm;playTime=m.pt;banner=m.bn;if(m.sh>shake)shake=m.sh;
   door=Object.assign({x:0,y:0,w:16,h:24,active:false,t:0,appear:0},m.door);
   blocks=m.bl.map(([tx,ty,life])=>({tx,ty,life}));
   const old={};for(const p of players)old[p.id]=p;
@@ -1611,11 +1764,12 @@ function renderLobby(){
   if(lobbyMode==='menu'){
     const warn=EMBEDDED?'<p class="err">⚠ 지금은 앱 안의 미리보기 화면이라 멀티플레이 연결이 막혀 있을 수 있어요. 파일을 크롬·사파리 브라우저로 직접 열어 주세요.</p>':'';
     L.innerHTML='<h2>후드 모험가</h2><p>같은 와이파이의 친구와 최대 4명까지 함께 플레이해요</p>'+warn+err+
-      '<button class="pri" id="bSolo">혼자 하기</button><button id="bBots">⚔ 오프라인 서바이벌</button><button id="bHost">방 만들기</button>'+
+      '<button class="pri" id="bSolo">혼자 하기</button><button id="bBots">⚔ 오프라인 서바이벌</button><button id="bHost">방 만들기</button><button id="bShop">🎁 외모 뽑기 (🪙 '+wallet+')</button>'+
       '<input id="iCode" maxlength="4" placeholder="코드" autocomplete="off"><button id="bJoin">참가하기</button>'+
 '<p style="margin-top:12px">방 만들기·참가하기를 누르면 마이크 권한을 물어봐요. 같은 와이파이에서 기기끼리 직접 연결하는 데만 쓰고, 소리는 꺼진 상태로 녹음하지 않아요.</p>';
     document.getElementById('bSolo').onclick=startSolo;
     document.getElementById('bHost').onclick=startHost;
+    document.getElementById('bShop').onclick=()=>setShop(true);
     document.getElementById('bBots').onclick=()=>{NET.mode='host';NET.myId='me';NET.code='';roster=[{id:'me',name:'P1',col:0}];lobbyMode='bots';lobbyErr='';renderLobby();};
     document.getElementById('bJoin').onclick=()=>startGuest(document.getElementById('iCode').value);
 
