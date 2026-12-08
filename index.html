@@ -749,6 +749,7 @@ function hurt(from){
   if(P.inv>0||P.dead)return;P.hp--;P.inv=1.4;P.vy=-180;P.vx=(P.x<from?-1:1)*110;SFX.hurt();if(P===me)shake=.25;
   burst(P.x+6,P.y+8,'#de4040',10);
   if(P.hp<=0){P.dead=true;burst(P.x+6,P.y+8,'#ffffff',16,90);
+    if(P.coinRun>0){popup('코인 -'+P.coinRun,P.x+6,P.y-16,'#fac83c');P.coinRun=0;}   // dying loses this stage's coins, also in coop
     const kl=lastHit&&players.find(p=>p.id===lastHit);
     if(kl){kl.kills=(kl.kills||0)+1;popup(kl.name+' ▶ '+P.name+' 처치!',P.x+6,P.y-6,PCOLS[kl.col]);}else if(NET.mode!=='solo')popup(P.name+' 쓰러짐!',P.x+6,P.y-6,'#ff8090');
     if(gmode!=='surv'&&!alive().some(p=>!p.bot))state='over';}}
@@ -1123,7 +1124,7 @@ function update(dt){
   if(doorMsgT>0)doorMsgT-=dt;
   const atDoor=door.active&&door.appear<=0&&alive().find(p=>overlap(p,door));
   if(atDoor){P=atDoor;
-    if(hasKey){SFX.win();const bk={};for(const pl of players)bk[pl.id]=pl.coinRun||0;stage++;reset(false);bankSeq++;for(const pl of players)pl.bank=bk[pl.id]||0;return;}   // coins are kept only by clearing the stage
+    if(hasKey){SFX.win();const bk={};for(const pl of players)bk[pl.id]=pl.dead?0:(pl.coinRun||0);stage++;reset(false);bankSeq++;for(const pl of players)pl.bank=bk[pl.id]||0;return;}   // coins are kept only by clearing the stage
     else if(doorMsgT<=0){popup('열쇠가 필요해요!',door.x+8,door.y-6,'#ffb0b0');doorMsgT=1.5;SFX.empty();}}
   }
   // entities
